@@ -1,22 +1,24 @@
 # Forma on Render — STUDIO Blueprint (studios run the vetted `stable` release as a prebuilt image).
 # Harbor (the demo / Render canary) keeps using render.yaml, which builds from `main`.
 #
-# How it differs from render.yaml — nothing else may differ (the "Promote to stable" action checks this):
+# How it differs from render.yaml (the "Promote to stable" action checks that nothing else differs):
 #   - forma-web and forma-worker run the image ghcr.io/polina-forma/forma:stable instead of building code.
 #     The studio's workspace has no GitHub connection and no access to the repo.
-#   - The image is private: before applying this Blueprint, add a registry credential named exactly
-#     forma-ghcr under Workspace Settings → Container Registry Credentials (GitHub, username polina-forma,
-#     token from 1Password "Forma GHCR read token": a classic token with read:packages only, expires
-#     Apr 30, 2027; once the image is public (about February) studios need no credential at all).
+#   - The image is private: it is pulled with the registry credential forma-ghcr (GitHub, username
+#     polina-forma, a classic token with read:packages only; 1Password "Forma GHCR read token").
+#     Once the image is public (about February) studios need no credential at all.
+#   - The studio's settings are NOT asked for here. They live in the environment group forma-settings,
+#     which both services use. scripts/studio-settings.mjs creates the group (and the credential) from
+#     the studio's filled-in copy of studio.env.template, BEFORE this Blueprint is applied; applying it
+#     then asks for nothing. Change a setting later: edit the file, re-run the script with --deploy.
 #   - Updates come from Forma's release action calling the studio's deploy hooks (one per service).
 #     A studio that wants no automatic updates simply doesn't give its hooks.
-#   - SEED_DEMO is left out: it is for the Harbor demo only.
-#   - Sizes are a real studio's: web 1c-2g, worker 0.5c-512mb, database 0.5c-1g.
+#   - SEED_DEMO is left out (Harbor demo only). Sizes are a real studio's: web 1c-2g, worker
+#     0.5c-512mb, database 0.5c-1g.
 # Setup steps for a new studio: RELEASES.md → "Set up a new studio".
 #
-# This file is published as render.yaml in the public repo Forma-Studio-Software/forma-render
-# (Render can only read a Blueprint from a Git repo, and a public repo needs no connection).
-# After changing it here, copy it there too.
+# Published as render.yaml in the public repo Forma-Studio-Software/forma-render (Render reads a
+# Blueprint from a Git repo, and a public repo needs no connection). After changing it here, copy it there.
 
 services:
   - type: web
@@ -39,96 +41,9 @@ services:
           property: connectionString
       - key: AUTH_SECRET
         generateValue: true
-      - key: AI_MODEL
-        value: "claude-haiku-5-5"  # default assistant model (needs ANTHROPIC_API_KEY); a gemini-* name uses GEMINI_API_KEY instead
       - key: STAFF_AUTH_ENFORCE
         value: "true"
-      - key: STUDIO_NAME
-        sync: false  # Studio name, e.g. Harbor Yoga
-      - key: STUDIO_SHORT_NAME
-        sync: false
-      - key: STUDIO_TIMEZONE
-        sync: false  # e.g. America/New_York
-      - key: STUDIO_BRAND_COLOR
-        sync: false  # hex, e.g. #2E4A7D
-      - key: STUDIO_SURFACE_COLOR
-        sync: false  # optional: top band colour (hex); blank = Forma's dark band
-      - key: STUDIO_HIGHLIGHT_COLOR
-        sync: false  # optional: main button colour on the band (hex)
-      - key: STUDIO_PAGE_COLOR
-        sync: false  # optional: page background behind the cards (hex)
-      - key: STUDIO_MARK
-        sync: false  # optional: a short mark before the name, e.g. an emoji
-      - key: STUDIO_LOCATION_LABEL
-        sync: false  # optional: e.g. Main Street
-      - key: STUDIO_DOMAIN
-        sync: false  # e.g. book.studio.com
-      - key: APP_BASE_URL
-        sync: false  # e.g. https://book.studio.com
-      - key: STUDIO_CONTACT_EMAIL
-        sync: false  # the address clients write to, shown in emails
-      - key: STUDIO_PHONE
-        sync: false
-      - key: STUDIO_WEBSITE
-        sync: false
-      - key: STUDIO_ADDRESS
-        sync: false  # postal address for the footer of marketing email; required by law, campaigns can't send without it
-      - key: STUDIO_TERMS_URL
-        sync: false  # the studio's own Terms page; sign-up links to it
-      - key: STUDIO_PRIVACY_URL
-        sync: false  # the studio's own Privacy Policy page
-      - key: STUDIO_SMS_TERMS_URL
-        sync: false  # optional: published mobile terms; the text opt-in box shows only when this is set
-      - key: STUDIO_EMAIL_OPTIN_PRECHECKED
-        sync: false  # "true" = marketing-email box starts ticked (US only); blank = unticked
-      - key: ALLOW_SIGNUP
-        sync: false  # "true" = a new email on the sign-in page can create a client account
-      - key: CLIENT_NOTIFICATIONS
-        sync: false  # "on" = Forma sends booking emails and reminders; keep blank while the old system still emails clients
-      - key: STUDIO_CURRENCY
-        sync: false  # optional: three letters, default usd
-      - key: STUDIO_SALES_TAX_PCT
-        sync: false  # optional: sales tax % on retail at the register, e.g. 7
-      - key: EMAIL_FROM
-        sync: false  # e.g. Studio <hello@studio.com>
-      - key: RESEND_API_KEY
-        sync: false
-      - key: MARKETING_FROM
-        sync: false  # optional: campaign sender on its own subdomain, e.g. Studio <news@news.studio.com>; blank = EMAIL_FROM
-      - key: RESEND_WEBHOOK_SECRET
-        sync: false  # signing secret of the Resend webhook ({APP_BASE_URL}/api/integrations/resend/webhook); without it campaigns only show "sent"
-      - key: TWILIO_ACCOUNT_SID
-        sync: false  # optional: sign-in codes by text for clients and staff (Twilio Verify). All three filled in, or all three blank
-      - key: TWILIO_AUTH_TOKEN
-        sync: false  # optional: from the first page of console.twilio.com
-      - key: TWILIO_VERIFY_SERVICE_SID
-        sync: false  # optional: Twilio → Verify → Services; starts with VA
-      - key: TEXTING
-        sync: false  # optional: two-way texting. on = real texts (Twilio settings below), demo = screens only, nothing sent; blank = off
-      - key: TWILIO_MESSAGING_SERVICE_SID
-        sync: false  # for TEXTING=on: the Twilio Messaging Service the carrier campaign is registered on (starts with MG)
-      - key: TWILIO_FROM_NUMBER
-        sync: false  # for TEXTING=on without a Messaging Service: the studio's Twilio number, e.g. +14045550123
-      - key: GEMINI_API_KEY
-        sync: false  # only if the studio prefers Gemini: its own Google key with a spending cap, and AI_MODEL set to a gemini-* model
-      - key: ANTHROPIC_API_KEY
-        sync: false  # studio's own Anthropic (Claude) key, with a spending cap (the default assistant model is Claude Haiku)
-      - key: OWNER_EMAIL
-        sync: false  # owner's sign-in email
-      - key: OWNER_FIRST_NAME
-        sync: false
-      - key: OWNER_LAST_NAME
-        sync: false
-      - key: GOOGLE_CLIENT_ID
-        sync: false
-      - key: GOOGLE_CLIENT_SECRET
-        sync: false
-      - key: STRIPE_SECRET_KEY
-        sync: false
-      - key: STRIPE_PUBLISHABLE_KEY
-        sync: false
-      - key: STRIPE_WEBHOOK_SECRET
-        sync: false
+      - fromGroup: forma-settings  # every studio setting (studio.env.template), set by scripts/studio-settings.mjs
 
   - type: worker
     name: forma-worker
@@ -153,117 +68,7 @@ services:
           envVarKey: AUTH_SECRET
       - key: STAFF_AUTH_ENFORCE
         value: "true"
-      - key: STUDIO_NAME
-        fromService:
-          type: web
-          name: forma-web
-          envVarKey: STUDIO_NAME
-      - key: STUDIO_SHORT_NAME
-        fromService:
-          type: web
-          name: forma-web
-          envVarKey: STUDIO_SHORT_NAME
-      - key: STUDIO_TIMEZONE
-        fromService:
-          type: web
-          name: forma-web
-          envVarKey: STUDIO_TIMEZONE
-      - key: STUDIO_BRAND_COLOR
-        fromService:
-          type: web
-          name: forma-web
-          envVarKey: STUDIO_BRAND_COLOR
-      - key: STUDIO_DOMAIN
-        fromService:
-          type: web
-          name: forma-web
-          envVarKey: STUDIO_DOMAIN
-      - key: APP_BASE_URL
-        fromService:
-          type: web
-          name: forma-web
-          envVarKey: APP_BASE_URL
-      - key: EMAIL_FROM
-        fromService:
-          type: web
-          name: forma-web
-          envVarKey: EMAIL_FROM
-      - key: RESEND_API_KEY
-        fromService:
-          type: web
-          name: forma-web
-          envVarKey: RESEND_API_KEY
-      - key: OWNER_EMAIL
-        fromService:
-          type: web
-          name: forma-web
-          envVarKey: OWNER_EMAIL
-      - key: OWNER_FIRST_NAME
-        fromService:
-          type: web
-          name: forma-web
-          envVarKey: OWNER_FIRST_NAME
-      - key: OWNER_LAST_NAME
-        fromService:
-          type: web
-          name: forma-web
-          envVarKey: OWNER_LAST_NAME
-      - key: STUDIO_SURFACE_COLOR
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: STUDIO_HIGHLIGHT_COLOR
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: STUDIO_PAGE_COLOR
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: STUDIO_MARK
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: STUDIO_LOCATION_LABEL
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: STUDIO_CONTACT_EMAIL
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: STUDIO_PHONE
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: STUDIO_WEBSITE
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: STUDIO_ADDRESS
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: STUDIO_TERMS_URL
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: STUDIO_PRIVACY_URL
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: STUDIO_SMS_TERMS_URL
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: STUDIO_EMAIL_OPTIN_PRECHECKED
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: ALLOW_SIGNUP
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: CLIENT_NOTIFICATIONS
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: STUDIO_CURRENCY
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: STUDIO_SALES_TAX_PCT
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: MARKETING_FROM
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: GOOGLE_CLIENT_ID
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: GOOGLE_CLIENT_SECRET
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: STRIPE_SECRET_KEY
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: STRIPE_PUBLISHABLE_KEY
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: STRIPE_WEBHOOK_SECRET
-        sync: false  # optional: copying from forma-web fails when it was left blank, so the worker asks on its own
-      - key: TEXTING
-        sync: false  # optional (texting): the worker sends automation texts and reminders, so it needs the same value as forma-web
-      - key: TWILIO_ACCOUNT_SID
-        sync: false  # optional (texting): the worker sends automation texts and reminders, so it needs the same value as forma-web
-      - key: TWILIO_AUTH_TOKEN
-        sync: false  # optional (texting): the worker sends automation texts and reminders, so it needs the same value as forma-web
-      - key: TWILIO_MESSAGING_SERVICE_SID
-        sync: false  # optional (texting): the worker sends automation texts and reminders, so it needs the same value as forma-web
-      - key: TWILIO_FROM_NUMBER
-        sync: false  # optional (texting): the worker sends automation texts and reminders, so it needs the same value as forma-web
+      - fromGroup: forma-settings
 
 databases:
   - name: forma-db
